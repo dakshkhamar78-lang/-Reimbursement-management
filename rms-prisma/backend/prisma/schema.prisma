@@ -1,0 +1,174 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  EMPLOYEE
+  FINANCE
+  DIRECTOR
+}
+
+enum ExpenseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ApprovalAction {
+  APPROVED
+  REJECTED
+}
+
+enum RuleType {
+  PERCENTAGE
+  SPECIFIC
+  HYBRID
+}
+
+model Company {
+  id            String         @id @default(cuid())
+  name          String
+  country       String
+  currency      String
+  users         User[]
+  expenses      Expense[]
+  approvalSteps ApprovalStep[]
+  approvalRules ApprovalRule[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model User {
+  id                  String         @id @default(cuid())
+  email               String         @unique
+  passwordHash        String
+  firstName           String
+  lastName            String
+  role                Role
+  companyId           String
+  managerId           String?
+  createdById         String?
+  isActive            Boolean        @default(true)
+  company             Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  manager             User?          @relation("ManagerEmployees", fields: [managerId], references: [id])
+  teamMembers         User[]         @relation("ManagerEmployees")
+  createdBy           User?          @relation("UserCreatedBy", fields: [createdById], references: [id])
+  createdUsers        User[]         @relation("UserCreatedBy")
+  submittedExpenses   Expense[]      @relation("SubmittedExpenses")
+  assignedApprovals   Expense[]      @relation("CurrentApprover")
+  approvalStepsOwned  ApprovalStep[] @relation("SpecificApproverStep")
+  approvalRulesOwned  ApprovalRule[] @relation("SpecificApproverRule")
+  approvalLogs        ApprovalLog[]
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  @@index([companyId])
+  @@index([managerId])
+  @@index([role])
+}
+
+model Expense {
+  id               String         @id @default(cuid())
+  companyId        String
+  userId           String
+  currentApproverId String?
+  amountOriginal   Decimal        @db.Decimal(14, 2)
+  originalCurrency String
+  amountCompany    Decimal        @db.Decimal(14, 2)
+  companyCurrency  String
+  exchangeRate     Decimal        @db.Decimal(14, 6)
+  category         String
+  description      String
+  expenseDate      DateTime
+  status           ExpenseStatus  @default(PENDING)
+  currentStepOrder Int?
+  submittedAt      DateTime       @default(now())
+  approvedAt       DateTime?
+  rejectedAt       DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  company          Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user             User           @relation("SubmittedExpenses", fields: [userId], references: [id])
+  currentApprover  User?          @relation("CurrentApprover", fields: [currentApproverId], references: [id])
+  approvalLogs     ApprovalLog[]
+  receipts         Receipt[]
+
+  @@index([companyId, status])
+  @@index([userId])
+  @@index([currentApproverId])
+}
+
+model ApprovalStep {
+  id                 String   @id @default(cuid())
+  companyId          String
+  stepOrder          Int
+  name               String
+  roleRequired       Role
+  specificApproverId String?
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  company            Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  specificApprover   User?    @relation("SpecificApproverStep", fields: [specificApproverId], references: [id])
+
+  @@unique([companyId, stepOrder])
+  @@index([companyId, isActive])
+}
+
+model ApprovalRule {
+  id                 String   @id @default(cuid())
+  companyId          String
+  name               String
+  type               RuleType
+  stepOrder          Int?
+  thresholdPercent   Int?
+  specificApproverId String?
+  enabled            Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  company            Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  specificApprover   User?    @relation("SpecificApproverRule", fields: [specificApproverId], references: [id])
+
+  @@index([companyId, enabled])
+}
+
+model ApprovalLog {
+  id         String         @id @default(cuid())
+  expenseId  String
+  approverId String
+  stepOrder  Int
+  action     ApprovalAction
+  comment    String
+  createdAt  DateTime       @default(now())
+  expense    Expense        @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  approver   User           @relation(fields: [approverId], references: [id])
+
+  @@index([expenseId, stepOrder])
+}
+
+model Receipt {
+  id         String   @id @default(cuid())
+  expenseId  String
+  fileUrl    String
+  mimeType   String
+  fileSize   Int
+  ocrVendor  String?
+  ocrAmount  Decimal? @db.Decimal(14, 2)
+  ocrDate    DateTime?
+  ocrRawText String?
+  createdAt  DateTime @default(now())
+  expense    Expense  @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  @@index([expenseId])
+}

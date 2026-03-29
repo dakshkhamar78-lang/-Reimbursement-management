@@ -1,0 +1,76 @@
+.stats-card {
+  min-height: 140px;
+}
+
+.stats-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.stats-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: #030712;
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.stats-icon {
+  font-size: 28px;
+  opacity: 0.9;
+}
+
+.stats-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stats-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: #030712;
+  line-height: 1;
+}
+
+.stats-change {
+  font-size: 14px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stats-change.positive {
+  color: #34d399;
+}
+
+.stats-change.negative {
+  color: #f87171;
+}
+
+/* Loading state */
+.stats-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100px;
+  gap: 12px;
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #030712;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
